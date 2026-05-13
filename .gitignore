@@ -1,0 +1,16 @@
+.spec/
+!.spec/.gitkeep
+.workspace/
+!.workspace/.gitkeep
+
+node_modules/
+.venv/
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+!app/CLAUDE.md
+
+__pycache__
