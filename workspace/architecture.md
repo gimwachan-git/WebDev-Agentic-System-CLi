@@ -1,120 +1,92 @@
 ## 1. 技术栈选型
 
 ### 前端
-- **React.js**：选择 React.js 是因为其组件化开发模式和丰富的生态系统，能够快速构建响应式的用户界面。
-- **Redux**：用于状态管理，确保应用的可维护性和可预测性。
+- **技术选型**：React.js
+- **选型理由**：React.js 是一个高效的前端框架，适合构建复杂的用户界面，并且具有良好的社区支持和丰富的生态系统。
 
 ### 后端
-- **Node.js + Express**：选择 Node.js 和 Express 是因为它们提供了高性能和灵活性，适合构建可扩展的后端服务。
-- **GraphQL**：使用 GraphQL 来提供灵活的数据查询接口，满足前端对数据的不同需求。
+- **技术选型**：Node.js + Express.js
+- **选型理由**：Node.js 是一个高性能的 JavaScript 运行时环境，适合处理高并发请求。Express.js 则是一个简洁而灵活的后端框架，能够快速搭建 RESTful API。
 
 ### 数据库
-- **MongoDB**：选择 MongoDB 作为数据库是因为其文档型结构非常适合存储复杂的任务数据，并且支持高并发读写操作。
-- **Redis**：用于缓存频繁访问的数据，提高系统响应速度和性能。
+- **技术选型**：MongoDB
+- **选型理由**：MongoDB 是一个 NoSQL 数据库，具有灵活的文档结构和良好的扩展性，适合存储复杂的数据模型。
+
+### 缓存
+- **技术选型**：Redis
+- **选型理由**：Redis 是一个高性能的内存数据库，能够提供快速的数据读写能力，并且支持多种数据结构。
 
 ### 消息队列
-- **RabbitMQ**：选择 RabbitMQ 来处理异步任务和消息传递，确保系统的可靠性和可扩展性。
+- **技术选型**：RabbitMQ
+- **选型理由**：RabbitMQ 是一个可靠的消息队列系统，能够处理异步任务和解耦服务之间的通信。
 
 ### 部署平台
-- **Kubernetes**：使用 Kubernetes 进行容器化部署和管理，提供高可用性和自动化的运维支持。
-- **Docker**：用于构建和运行应用的容器镜像，确保一致的开发和生产环境。
+- **技术选型**：Kubernetes + Docker
+- **选型理由**：Kubernetes 提供了容器编排能力，能够实现高可用性和自动扩展。Docker 则是容器化的标准工具，能够简化应用的部署和管理。
 
 ## 2. 系统架构图
 
 ```
-+-------------------+
-|     客户端        |
-| (React.js + Redux)|
-+--------+----------+
-         |
-         v
-+--------+----------+
-|      网关        |
-| (Node.js + Express)|
-+--------+----------+
-         |
-         v
-+--------+----------+
-|    服务层       |
-| (Node.js + GraphQL)|
-+--------+----------+
-         |
-         v
-+--------+----------+
-|   数据层         |
-| (MongoDB + Redis)|
-+-------------------+
+客户端 → 网关 (API Gateway) → 服务 (Service Layer)
+    ↓                               ↓
+缓存 (Redis)                    消息队列 (RabbitMQ)
+    ↓                               ↓
+数据库 (MongoDB)
 ```
 
 ## 3. 核心模块划分
 
-| 模块名     | 职责                                      | 依赖模块       |
-|------------|-------------------------------------------|----------------|
-| 用户管理   | 处理用户注册、登录、权限验证等           |                |
-| 项目管理   | 创建和管理项目，分配任务                 | 用户管理       |
-| 任务管理   | 查看、更新任务状态，设置截止日期         | 项目管理       |
-| 进度监控   | 监控项目整体进度和成员完成情况          | 任务管理       |
-| 移动端访问 | 提供移动端应用的接口和服务               | 任务管理       |
-| 消息通知   | 发送任务提醒通知                          | 用户管理、任务管理 |
+| 模块名       | 职责                           | 依赖模块               |
+|--------------|--------------------------------|------------------------|
+| API Gateway  | 处理前端请求，路由到相应服务   | -                      |
+| User Service | 用户管理                       | API Gateway, MongoDB   |
+| Task Service | 任务管理（创建、编辑、分配等） | API Gateway, MongoDB   |
+| Notification Service | 提醒通知                   | API Gateway, RabbitMQ  |
+| Reporting Service | 进度汇总与分析               | API Gateway, MongoDB   |
+| Mobile Access Layer | 移动设备访问支持             | API Gateway           |
 
 ## 4. 数据模型设计
 
-### 表名：用户
-- 字段名 | 类型     | 说明
-- -------- | -------- | --------------------
-- _id      | ObjectId | 用户唯一标识符
-- username | String   | 用户名
-- email    | String   | 邮箱地址
-- password | String   | 密码（加密存储）
-- role     | String   | 角色（管理员/成员）
+### 用户表 (Users)
+- 字段名 | 类型 | 说明
+- --- | --- | ---
+- _id | ObjectId | 主键
+- username | String | 用户名
+- email | String | 邮箱
+- password | String | 密码（加密存储）
+- roles | Array | 角色列表（如：admin, manager, member）
 
-### 表名：项目
-- 字段名 | 类型     | 说明
-- -------- | -------- | --------------------
-- _id      | ObjectId | 项目唯一标识符
-- name     | String   | 项目名称
-- admin    | ObjectId | 管理员用户ID（外键）
-- members  | Array    | 成员用户ID列表（外键）
-
-### 表名：任务
-- 字段名 | 类型     | 说明
-- -------- | -------- | --------------------
-- _id      | ObjectId | 任务唯一标识符
-- title    | String   | 任务标题
+### 任务表 (Tasks)
+- 字段名 | 类型 | 说明
+- --- | --- | ---
+- _id | ObjectId | 主键
+- title | String | 任务标题
 - description | String | 任务描述
-- status   | String   | 任务状态（待办/进行中/已完成）
+- dueDate | Date | 截止日期
 - assignee | ObjectId | 分配给的用户ID（外键）
-- deadline | Date     | 截止日期
-- comments | Array    | 评论列表
+- tags | Array | 标签列表
+- priority | Integer | 优先级
+
+### 标签表 (Tags)
+- 字段名 | 类型 | 说明
+- --- | --- | ---
+- _id | ObjectId | 主键
+- name | String | 标签名
+- tasks | Array | 关联的任务ID列表（外键）
 
 ## 5. API 接口设计
 
-- `POST /api/user/register` — 用户注册。请求体：username, email, password；响应关键字段：user_id
-- `POST /api/user/login` — 用户登录。请求体：email, password；响应关键字段：token
-- `POST /api/project/create` — 创建项目。请求体：name；响应关键字段：project_id
-- `POST /api/task/assign` — 分配任务。请求体：project_id, task_title, assignee_id；响应关键字段：task_id
-- `GET /api/task/list` — 查看任务列表。请求头：Authorization；响应关键字段：tasks
-- `PUT /api/task/update` — 更新任务状态。请求体：task_id, status；响应关键字段：success
-- `POST /api/task/comment` — 添加评论。请求体：task_id, comment_text；响应关键字段：comment_id
-- `GET /api/project/progress` — 查看项目进度。请求头：Authorization；响应关键字段：project_progress
+- `POST /api/tasks` — 创建任务。请求体：{ title, description, dueDate, assignee, tags, priority }；响应关键字段：{ taskId }
+- `PUT /api/tasks/:taskId` — 编辑任务。请求体：{ title, description, dueDate, assignee, tags, priority }；响应关键字段：{ success: true/false }
+- `DELETE /api/tasks/:taskId` — 删除任务。响应关键字段：{ success: true/false }
+- `POST /api/tasks/:taskId/assign` — 分配任务。请求体：{ userId }；响应关键字段：{ success: true/false }
+- `GET /api/tasks?tag=tagName&priority=priorityValue` — 按标签和优先级筛选任务。响应关键字段：[ { taskId, title, description, dueDate, assignee, tags, priority } ]
+- `POST /api/notifications/:taskId/remind` — 设置提醒。请求体：{ remindTime }；响应关键字段：{ success: true/false }
+- `GET /api/reports/project-progress` — 获取项目进度报告。响应关键字段：{ totalTasks, completedTasks, progressPercentage }
 
-## 6. 消息通知设计
+## 6. 关键风险与权衡
 
-- `POST /api/task/remind` — 发送任务提醒。请求体：task_id, remind_time；响应关键字段：success
-- `GET /api/user/notifications` — 获取用户通知列表。请求头：Authorization；响应关键字段：notifications
-
-## 7. 移动端访问设计
-
-- `POST /api/mobile/login` — 移动端登录。请求体：email, password；响应关键字段：token
-- `GET /api/mobile/tasks` — 查看移动端任务列表。请求头：Authorization；响应关键字段：tasks
-- `PUT /api/mobile/task/update` — 更新移动端任务状态。请求体：task_id, status；响应关键字段：success
-
-## 8. 消息队列设计
-
-- 使用 RabbitMQ 处理异步任务，如发送邮件提醒、更新缓存等。
-
-## 9. 部署和运维设计
-
-- 使用 Kubernetes 进行容器化部署和管理。
-- 定期备份数据库，确保数据安全。
-- 监控系统性能和日志，及时发现和解决问题。
+- **性能问题**：高并发访问可能导致数据库压力增大。解决方案是使用缓存（Redis）来减轻数据库负载，并采用分片和索引优化查询。
+- **数据一致性**：异步任务处理可能引起数据不一致。解决方案是使用消息队列（RabbitMQ）确保任务的可靠传递，并在服务层实现事务管理。
+- **安全性问题**：敏感数据传输需加密。解决方案是使用HTTPS协议，并在数据库层面实施访问控制和审计机制。
+- **扩展性问题**：随着用户量增加，系统需要具备良好的扩展能力。解决方案是采用微服务架构，并利用Kubernetes进行容器编排和自动扩展。
